@@ -207,6 +207,31 @@ describe('extension activation flow', () => {
     expect(webviewManager.show).toHaveBeenCalledWith(parsed);
   });
 
+  it('shows a summary-only IAR MAP and clears the data for an empty IAR header', async () => {
+    const document = makeDocument('summary.map', 'IAR');
+    const summary = {
+      formatType: 'IAR',
+      symbols: [],
+      modules: [],
+      sources: { totals: { flashUsed: { kind: 'computed' }, ramUsed: { kind: 'computed' } } },
+    };
+    parseMapFile.mockReturnValueOnce(summary);
+    openTextDocument.mockResolvedValue(document);
+    const { activate } = await import('../../src/extension');
+    activate(makeContext() as any);
+    await commandHandlers['emMapView.openMapFile'](document.uri);
+    expect(webviewManagerInstances[0].show).toHaveBeenCalledWith(summary);
+    expect(showWarningMessage).not.toHaveBeenCalled();
+
+    parseMapFile.mockReturnValueOnce({
+      ...summary,
+      sources: { totals: { flashUsed: { kind: 'unavailable' }, ramUsed: { kind: 'unavailable' } } },
+    });
+    changeTextDocumentHandler?.({ document });
+    expect(webviewManagerInstances[0].clear).toHaveBeenCalledTimes(1);
+    expect(showWarningMessage).toHaveBeenCalledWith(expect.stringContaining('IAR'));
+  });
+
   it('clears stale data on parse failure and can recover on the next change', async () => {
     const document = makeDocument('recoverable.map', 'INITIAL');
     const initialResult = makeParseResult('initial');

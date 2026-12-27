@@ -1,11 +1,12 @@
 import { MapParseResult, SymbolLookupResult, MapSymbol, MapSources } from './types';
 import { parseKeil } from './keilParser';
+import { parseIAR } from './iarParser';
 import { findSymbolByAddress, parseHexAddress } from './symbolLookup';
 
 export { findSymbolByAddress, parseHexAddress };
 export type { MapParseResult, MapSymbol, SymbolLookupResult, MapModule, MemoryRegion, MapTotals, MapSection, DataSource, DataSourceKind, MapSources, MapTotalsSources } from './types';
 
-function emptySources(format: 'Keil' | 'GCC' | 'IAR' | 'Unknown'): MapSources {
+function emptySources(format: 'GCC' | 'Unknown'): MapSources {
   const unavailable = {
     kind: 'unavailable' as const,
     label: 'Unavailable',
@@ -13,13 +14,11 @@ function emptySources(format: 'Keil' | 'GCC' | 'IAR' | 'Unknown'): MapSources {
   };
   return {
     formatType: {
-      kind: format === 'Unknown' ? 'unavailable' : format === 'Keil' ? 'unavailable' : 'official',
-      label: format === 'Unknown' ? 'Unrecognized' : format === 'Keil' ? 'Unavailable' : 'Detected',
+      kind: format === 'Unknown' ? 'unavailable' : 'official',
+      label: format === 'Unknown' ? 'Unrecognized' : 'Detected',
       detail: format === 'Unknown'
         ? 'The file content did not match any supported MAP format.'
-        : format === 'Keil'
-          ? 'No MAP format could be detected.'
-          : `Detected ${format} format, but only Keil MDK parsing is currently supported.`
+        : 'Detected GCC format. GCC parsing is currently unsupported.'
     },
     symbols: unavailable,
     sections: unavailable,
@@ -47,7 +46,8 @@ export function detectFormat(content: string): 'Keil' | 'GCC' | 'IAR' | null {
     return 'Keil';
   }
 
-  if (/IAR\s+LINKER/i.test(header) || (/ENTRY/i.test(header) && /MODULE/i.test(header) && /ADDRESS/i.test(header))) {
+  if (/\bIAR\s+(?:ELF\s+)?LINKER\b|bytes? of readonly\s+code memory/i.test(header) ||
+      (/ENTRY/i.test(header) && /MODULE/i.test(header) && /ADDRESS/i.test(header))) {
     return 'IAR';
   }
 
@@ -59,25 +59,16 @@ export function detectFormat(content: string): 'Keil' | 'GCC' | 'IAR' | null {
 }
 
 export function parseMapFile(content: string): MapParseResult {
-  if (!content || typeof content !== 'string') {
-    return {
-      formatType: 'Unknown',
-      symbols: [],
-      sections: [],
-      modules: [],
-      memoryRegions: [],
-      totals: { code: 0, roData: 0, rwData: 0, ziData: 0, flashTotal: 0, flashUsed: 0, ramTotal: 0, ramUsed: 0 },
-      sources: emptySources('Unknown'),
-    };
-  }
-
   const format = detectFormat(content);
 
   if (format === 'Keil') {
     return parseKeil(content);
   }
 
-  // Only Keil is parsed for now; preserve detected format for honest UI state.
+  if (format === 'IAR') {
+    return parseIAR(content);
+  }
+
   const resolvedFormat = format ?? 'Unknown';
   return {
     formatType: resolvedFormat,

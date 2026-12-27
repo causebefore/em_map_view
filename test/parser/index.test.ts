@@ -25,7 +25,7 @@ describe('parser index', () => {
     expect(result.sources.totals.flashUsed.kind).toBe('unavailable');
   });
 
-  it('preserves detected IAR format on unsupported parse result', () => {
+  it('keeps the detected IAR format without inventing data for a header alone', () => {
     const content = [
       'IAR Linker V9.40',
       '  Entry    Module    Address',
@@ -36,7 +36,10 @@ describe('parser index', () => {
 
     expect(result.formatType).toBe('IAR');
     expect(result.sources.modules.kind).toBe('unavailable');
-    expect(result.sources.totals.ramUsed.kind).toBe('unavailable');
+    expect(result.sources.symbols.kind).toBe('unavailable');
+    expect(result.sources.memoryRegions.kind).toBe('unavailable');
+    expect(result.memoryRegions).toEqual([]);
+    expect(Object.values(result.sources.totals).every(source => source.kind === 'unavailable')).toBe(true);
   });
 
   it('detects ARM Compiler armlink maps even when section markers appear late', () => {

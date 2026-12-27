@@ -135,12 +135,19 @@ function analyzeMapContent(content: string, options: { revealWebview: boolean })
   try {
     const parsed = parseMapFile(content);
 
-    if (parsed.modules.length === 0 && parsed.symbols.length === 0) {
+    const hasIarSummary = parsed.formatType === 'IAR' &&
+      (parsed.sources.totals.flashUsed.kind !== 'unavailable' ||
+        parsed.sources.totals.ramUsed.kind !== 'unavailable');
+    if (!hasIarSummary && parsed.modules.length === 0 && parsed.symbols.length === 0) {
       const format = parsed.formatType === 'Unknown' ? '未知'
         : parsed.formatType === 'Keil' ? 'Keil MDK'
         : parsed.formatType;
       clearAnalysisResult();
-      vscode.window.showWarningMessage(`无法解析 ${format} MAP 文件：当前仅支持 Keil MDK 格式`);
+      vscode.window.showWarningMessage(
+        format === 'IAR'
+          ? 'IAR MAP 文件中未找到可用的模块、符号或内存汇总。'
+          : `无法解析 ${format} MAP 文件。当前支持 Keil MDK 和 IAR ILINK 格式。`
+      );
       return;
     }
 

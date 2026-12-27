@@ -7,6 +7,7 @@ import MemoryLayout from './components/MemoryLayout.vue';
 import ModuleBarChart from './components/ModuleBarChart.vue';
 import AddressLookup from './components/AddressLookup.vue';
 import SourceBadge from './components/SourceBadge.vue';
+import type { DataSource } from './sourceMetadata';
 
 const error = ref<string | null>(null);
 
@@ -37,10 +38,8 @@ function formatCapacity(bytes: number): string {
   return bytes > 0 ? formatSize(bytes, 0) : 'N/A';
 }
 
-function moduleCountText(): string {
-  const data = mapData.value;
-  if (!data) return 'N/A';
-  return data.sources.modules.kind === 'unavailable' ? 'N/A' : String(data.modules.length);
+function countText(count: number, source: DataSource): string {
+  return source.kind === 'unavailable' ? 'N/A' : String(count);
 }
 </script>
 
@@ -66,8 +65,11 @@ function moduleCountText(): string {
         <div class="summary-card">
           <div class="summary-label">Flash</div>
           <div class="summary-value flash">
-            {{ formatSize(mapData.totals.flashUsed) }}
-            <span class="summary-sub">/ {{ formatCapacity(mapData.totals.flashTotal) }}</span>
+            <template v-if="mapData.sources.totals.flashUsed.kind !== 'unavailable'">
+              {{ formatSize(mapData.totals.flashUsed) }}
+              <span class="summary-sub">/ {{ formatCapacity(mapData.totals.flashTotal) }}</span>
+            </template>
+            <template v-else>N/A</template>
           </div>
           <div class="summary-sources">
             <SourceBadge :source="mapData.sources.totals.flashUsed" />
@@ -77,8 +79,11 @@ function moduleCountText(): string {
         <div class="summary-card">
           <div class="summary-label">RAM</div>
           <div class="summary-value ram">
-            {{ formatSize(mapData.totals.ramUsed) }}
-            <span class="summary-sub">/ {{ formatCapacity(mapData.totals.ramTotal) }}</span>
+            <template v-if="mapData.sources.totals.ramUsed.kind !== 'unavailable'">
+              {{ formatSize(mapData.totals.ramUsed) }}
+              <span class="summary-sub">/ {{ formatCapacity(mapData.totals.ramTotal) }}</span>
+            </template>
+            <template v-else>N/A</template>
           </div>
           <div class="summary-sources">
             <SourceBadge :source="mapData.sources.totals.ramUsed" />
@@ -87,16 +92,16 @@ function moduleCountText(): string {
         </div>
         <div class="summary-card">
           <div class="summary-label">Symbols <SourceBadge :source="mapData.sources.symbols" /></div>
-          <div class="summary-value">{{ mapData.symbols.length }}</div>
+          <div class="summary-value">{{ countText(mapData.symbols.length, mapData.sources.symbols) }}</div>
         </div>
         <div class="summary-card">
           <div class="summary-label">Modules <SourceBadge :source="mapData.sources.modules" /></div>
-          <div class="summary-value">{{ moduleCountText() }}</div>
+          <div class="summary-value">{{ countText(mapData.modules.length, mapData.sources.modules) }}</div>
         </div>
       </div>
 
-      <MemoryLayout :totals="mapData.totals" :sources="mapData.sources.totals" :warning-threshold="config.warningThreshold" :critical-threshold="config.criticalThreshold" />
-      <ModuleBarChart :modules="mapData.modules" :source="mapData.sources.modules" :highlight="highlightModule" :top-count="config.topModulesCount" />
+      <MemoryLayout :format-type="mapData.formatType" :totals="mapData.totals" :sources="mapData.sources.totals" :warning-threshold="config.warningThreshold" :critical-threshold="config.criticalThreshold" />
+      <ModuleBarChart :format-type="mapData.formatType" :modules="mapData.modules" :source="mapData.sources.modules" :highlight="highlightModule" :top-count="config.topModulesCount" />
       <AddressLookup />
     </template>
   </div>

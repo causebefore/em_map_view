@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import { MapModule, MapSymbol, MemoryRegion } from '../parser/types';
+import { MapModule, MapParseResult, MapSymbol, MemoryRegion } from '../parser/types';
+import { moduleFlashSize } from '../utils/moduleSize';
 
 export abstract class MapTreeItem extends vscode.TreeItem {
   abstract readonly itemType: string;
@@ -16,11 +17,13 @@ export class SummaryItem extends MapTreeItem {
 
 export class ModuleItem extends MapTreeItem {
   readonly itemType = 'module';
-  constructor(public readonly module: MapModule, flashTotal: number) {
-    const flashSize = module.code + module.ro_data + module.rw_data;
-    const percent = flashTotal > 0 ? ((flashSize / flashTotal) * 100).toFixed(1) : '0.0';
-    super(`${module.name} (${formatBytes(flashSize)}, ${percent}%)`, vscode.TreeItemCollapsibleState.Collapsed);
-    this.tooltip = `Code: ${module.code}\nRO: ${module.ro_data}\nRW: ${module.rw_data}\nZI: ${module.zi_data}`;
+  readonly ziLabel: string;
+  constructor(public readonly module: MapModule, { formatType, totals, sources }: MapParseResult) {
+    const flashSize = moduleFlashSize(module, formatType);
+    const percent = totals.flashTotal > 0 ? `, ${((flashSize / totals.flashTotal) * 100).toFixed(1)}%` : '';
+    super(`${module.name} (${formatBytes(flashSize)}${percent})`, vscode.TreeItemCollapsibleState.Collapsed);
+    this.ziLabel = sources.totals.ziData.kind === 'unavailable' ? 'N/A' : String(module.zi_data);
+    this.tooltip = `Code: ${module.code}\nRO: ${module.ro_data}\nRW: ${module.rw_data}\nZI: ${this.ziLabel}`;
     this.iconPath = new vscode.ThemeIcon('package');
   }
 }

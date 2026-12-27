@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { DataSource, MapParseResult } from '../parser/types';
 import { getConfig } from '../config';
+import { moduleFlashSize, moduleRamSize } from '../utils/moduleSize';
 import { MapTreeItem, SummaryItem, ModuleItem, ModuleDetailItem, SymbolItem, MemoryRegionItem, AddressLookupItem } from './treeItems';
 import { SymbolFilterManager } from './symbolFilter';
 
@@ -34,12 +35,13 @@ export class MapTreeProvider implements vscode.TreeDataProvider<MapTreeItem> {
     if (!this.data) return [];
 
     if (!element) {
+      const { totals, sources } = this.data;
       return [
         new SummaryItem(`Format: ${this.data.formatType} [${sourceLabel(this.data.sources.formatType)}]`),
-        new SummaryItem(`Flash: ${formatBytes(this.data.totals.flashUsed)} / ${formatBytes(this.data.totals.flashTotal)} (${percent(this.data.totals.flashUsed, this.data.totals.flashTotal)}) [${sourceLabel(this.data.sources.totals.flashUsed)} / ${sourceLabel(this.data.sources.totals.flashTotal)}]`),
-        new SummaryItem(`RAM: ${formatBytes(this.data.totals.ramUsed)} / ${formatBytes(this.data.totals.ramTotal)} (${percent(this.data.totals.ramUsed, this.data.totals.ramTotal)}) [${sourceLabel(this.data.sources.totals.ramUsed)} / ${sourceLabel(this.data.sources.totals.ramTotal)}]`),
-        new SummaryItem(`Symbols: ${this.data.symbols.length} [${sourceLabel(this.data.sources.symbols)}]`),
-        new SummaryItem(`Modules: ${moduleCountLabel(this.data)} [${sourceLabel(this.data.sources.modules)}]`),
+        new SummaryItem(`Flash: ${usageLabel(totals.flashUsed, totals.flashTotal, sources.totals.flashUsed, sources.totals.flashTotal)}`),
+        new SummaryItem(`RAM: ${usageLabel(totals.ramUsed, totals.ramTotal, sources.totals.ramUsed, sources.totals.ramTotal)}`),
+        new SummaryItem(`Symbols: ${countLabel(this.data.symbols.length, sources.symbols)}`),
+        new SummaryItem(`Modules: ${countLabel(this.data.modules.length, sources.modules)}`),
         ...this.getModuleRoots(),
         ...this.getSymbolItems(),
         ...this.getRegionItems(),
@@ -52,7 +54,7 @@ export class MapTreeProvider implements vscode.TreeDataProvider<MapTreeItem> {
         new ModuleDetailItem(`Code: ${element.module.code}`),
         new ModuleDetailItem(`RO Data: ${element.module.ro_data}`),
         new ModuleDetailItem(`RW Data: ${element.module.rw_data}`),
-        new ModuleDetailItem(`ZI Data: ${element.module.zi_data}`),
+        new ModuleDetailItem(`ZI Data: ${element.ziLabel}`),
       ];
     }
 
@@ -61,15 +63,16 @@ export class MapTreeProvider implements vscode.TreeDataProvider<MapTreeItem> {
 
   private getModuleRoots(): MapTreeItem[] {
     if (!this.data) return [];
-    const sorted = [...this.data.modules].sort((a, b) => {
+    const data = this.data;
+    const sorted = [...data.modules].sort((a, b) => {
       switch (this.sortMode) {
-        case 'flash': return (b.code + b.ro_data + b.rw_data) - (a.code + a.ro_data + a.rw_data);
+        case 'flash': return moduleFlashSize(b, data.formatType) - moduleFlashSize(a, data.formatType);
         case 'code': return b.code - a.code;
-        case 'ram': return (b.rw_data + b.zi_data) - (a.rw_data + a.zi_data);
+        case 'ram': return moduleRamSize(b, data.formatType) - moduleRamSize(a, data.formatType);
         case 'name': return a.name.localeCompare(b.name);
       }
     });
-    return sorted.map(m => new ModuleItem(m, this.data!.totals.flashTotal));
+    return sorted.map(m => new ModuleItem(m, data));
   }
 
   private getSymbolItems(): MapTreeItem[] {
@@ -95,14 +98,18 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1024).toFixed(1)}KB`;
 }
 
-function percent(used: number, total: number): string {
-  return total > 0 ? `${((used / total) * 100).toFixed(1)}%` : '0%';
+function usageLabel(used: number, total: number, usedSource: DataSource, totalSource: DataSource): string {
+  if (usedSource.kind === 'unavailable') return 'N/A';
+  const capacity = totalSource.kind === 'unavailable' || total <= 0
+    ? 'N/A'
+    : `${formatBytes(total)} (${((used / total) * 100).toFixed(1)}%)`;
+  return `${formatBytes(used)} / ${capacity} [${sourceLabel(usedSource)} / ${sourceLabel(totalSource)}]`;
 }
 
 function sourceLabel(source: DataSource): string {
   return source.kind === 'unavailable' ? 'N/A' : source.label;
 }
 
-function moduleCountLabel(data: MapParseResult): string {
-  return data.sources.modules.kind === 'unavailable' ? 'N/A' : String(data.modules.length);
+function countLabel(count: number, source: DataSource): string {
+  return source.kind === 'unavailable' ? 'N/A' : `${count} [${sourceLabel(source)}]`;
 }

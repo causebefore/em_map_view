@@ -8,6 +8,7 @@ import type {
   DataSource,
   MapSources
 } from './types';
+import { createInferredRegions } from './inferredRegions';
 
 // ============================================================
 // Helper functions
@@ -210,32 +211,7 @@ function inferMemoryRegions(
   const flashUsed = totalCode + totalRo + totalRw;
   const ramUsed = totalRw + totalZi;
 
-  const flashLen = nextPow2(flashUsed, 0x10000);
-  const ramLen = nextPow2(ramUsed, 0x8000);
-
-  memoryRegions.push({
-    name: 'FLASH',
-    origin: 0x08000000,
-    length: flashLen,
-    used: flashUsed,
-    attributes: 'rx'
-  });
-
-  memoryRegions.push({
-    name: 'RAM',
-    origin: 0x20000000,
-    length: ramLen,
-    used: ramUsed,
-    attributes: 'rwx'
-  });
-}
-
-function nextPow2(value: number, minSize: number): number {
-  let size = minSize;
-  while (size < value) {
-    size *= 2;
-  }
-  return size;
+  memoryRegions.push(...createInferredRegions(flashUsed, ramUsed));
 }
 
 function getOrCreateModule(moduleMap: Map<string, MapModule>, name: string): MapModule {

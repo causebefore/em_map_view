@@ -2,11 +2,11 @@ import { MapSymbol, SymbolLookupResult } from './types';
 
 export function parseHexAddress(value: string): number | null {
   const normalized = value.trim().replace(/^0x/i, '');
-  if (!/^[0-9a-f]+$/i.test(normalized)) {
+  if (!/^(?:[0-9a-f]+|[0-9a-f]{1,4}(?:'[0-9a-f]{4})+)$/i.test(normalized)) {
     return null;
   }
 
-  const address = Number.parseInt(normalized, 16);
+  const address = Number.parseInt(normalized.replaceAll("'", ''), 16);
   return Number.isSafeInteger(address) ? address : null;
 }
 

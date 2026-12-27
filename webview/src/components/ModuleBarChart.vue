@@ -3,8 +3,10 @@ import { computed } from 'vue';
 import { postMessage } from '../vscode';
 import SourceBadge from './SourceBadge.vue';
 import type { DataSource } from '../sourceMetadata';
+import { moduleFlashSize } from '../../../src/utils/moduleSize';
 
 const props = defineProps<{
+  formatType: string;
   modules: { name: string; code: number; ro_data: number; rw_data: number; zi_data: number }[];
   source: DataSource;
   highlight: string | null;
@@ -12,8 +14,8 @@ const props = defineProps<{
 }>();
 
 const sortedModules = computed(() => {
-  return [...props.modules]
-    .map(m => ({ ...m, flashSize: m.code + m.ro_data + m.rw_data }))
+  return props.modules
+    .map(m => ({ ...m, flashSize: moduleFlashSize(m, props.formatType) }))
     .sort((a, b) => b.flashSize - a.flashSize)
     .slice(0, props.topCount);
 });

@@ -4,6 +4,7 @@ import SourceBadge from './SourceBadge.vue';
 import type { DataSource } from '../sourceMetadata';
 
 const props = defineProps<{
+  formatType: string;
   totals: {
     code: number;
     roData: number;
@@ -32,14 +33,25 @@ const canvasRef = ref<HTMLCanvasElement | null>(null);
 const containerRef = ref<HTMLDivElement | null>(null);
 let resizeObserver: ResizeObserver | null = null;
 
+const hasLayout = computed(() => props.sources.flashUsed.kind !== 'unavailable' || props.sources.ramUsed.kind !== 'unavailable');
+const includeFlashRW = computed(() => props.formatType !== 'IAR');
+
 const canvasDescription = computed(() => {
   const t = props.totals;
-  const flashPct = t.flashTotal > 0 ? ((t.flashUsed / t.flashTotal) * 100).toFixed(1) : '0.0';
-  const ramPct = t.ramTotal > 0 ? ((t.ramUsed / t.ramTotal) * 100).toFixed(1) : '0.0';
-  const flashFree = Math.max(0, t.flashTotal - t.flashUsed);
-  const ramFree = Math.max(0, t.ramTotal - t.ramUsed);
-  return `Memory layout: Flash ${formatSize(t.flashUsed)} of ${formatSize(t.flashTotal)} used (${flashPct}%), RAM ${formatSize(t.ramUsed)} of ${formatSize(t.ramTotal)} used (${ramPct}%). Flash: Code ${formatSize(t.code)}, RO Data ${formatSize(t.roData)}, RW Data ${formatSize(t.rwData)}, Free ${formatSize(flashFree)}. RAM: RW Data ${formatSize(t.rwData)}, ZI Data ${formatSize(t.ziData)}, Free ${formatSize(ramFree)}.`;
+  const flashRW = includeFlashRW.value ? `, RW Data ${formatSize(t.rwData)}` : '';
+  const zi = props.sources.ziData.kind === 'unavailable' ? 'N/A' : formatSize(t.ziData);
+  const flash = props.sources.flashUsed.kind === 'unavailable' ? 'N/A'
+    : `${usageText(t.flashUsed, t.flashTotal)}, Code ${formatSize(t.code)}, RO Data ${formatSize(t.roData)}${flashRW}`;
+  const ram = props.sources.ramUsed.kind === 'unavailable' ? 'N/A'
+    : `${usageText(t.ramUsed, t.ramTotal)}, RW Data ${formatSize(t.rwData)}, ZI Data ${zi}`;
+  return `Memory layout: Flash: ${flash}. RAM: ${ram}.`;
 });
+
+function usageText(used: number, total: number): string {
+  if (total <= 0) return `${formatSize(used)} used`;
+  const pct = ((used / total) * 100).toFixed(1);
+  return `${formatSize(used)} of ${formatSize(total)} used (${pct}%), Free ${formatSize(Math.max(0, total - used))}`;
+}
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes}B`;
@@ -81,7 +93,7 @@ function drawMemoryLayout() {
   drawBar(ctx, 'FLASH', margin.left, flashY, barArea, barH, t.flashTotal, [
     { label: 'Code', size: t.code, color: cssVar('--vscode-charts-green', '#4CAF50'), textColor: '#fff' },
     { label: 'RO', size: t.roData, color: cssVar('--vscode-charts-blue', '#3794FF'), textColor: '#fff' },
-    { label: 'RW', size: t.rwData, color: cssVar('--vscode-charts-orange', '#D18616'), textColor: '#fff' },
+    { label: 'RW', size: includeFlashRW.value ? t.rwData : 0, color: cssVar('--vscode-charts-orange', '#D18616'), textColor: '#fff' },
     { label: 'Free', size: Math.max(0, t.flashTotal - t.flashUsed), color: cssVar('--surface-subtle', '#2b3138'), textColor: cssVar('--vscode-descriptionForeground', '#9aa4b2') },
   ]);
 
@@ -151,7 +163,7 @@ onUnmounted(() => {
   resizeObserver?.disconnect();
 });
 
-watch(() => props.totals, () => nextTick(drawMemoryLayout), { deep: true });
+watch([() => props.totals, includeFlashRW], () => nextTick(drawMemoryLayout), { deep: true });
 </script>
 
 <template>
@@ -169,11 +181,16 @@ watch(() => props.totals, () => nextTick(drawMemoryLayout), { deep: true });
           <SourceBadge :source="sources.ramUsed" />
           <SourceBadge :source="sources.ramTotal" />
         </span>
+        <span v-if="formatType === 'IAR' && sources.ziData.kind === 'unavailable'" class="source-row">
+          <span>ZI</span>
+          <SourceBadge :source="sources.ziData" />
+        </span>
       </div>
     </div>
-    <div ref="containerRef" class="canvas-container">
+    <div v-show="hasLayout" ref="containerRef" class="canvas-container">
       <canvas ref="canvasRef" :aria-label="canvasDescription" role="img"></canvas>
     </div>
+    <div v-if="!hasLayout">No memory usage data available for this MAP file.</div>
   </div>
 </template>
 
