@@ -1,18 +1,19 @@
 <p align="center">
-  <img alt="EM Map View banner" src="https://capsule-render.vercel.app/api?type=waving&height=220&color=0:0EA5E9,45:22C55E,100:F59E0B&text=EM%20Map%20View&fontColor=ffffff&fontSize=52&fontAlignY=38&desc=Keil%20MDK%20MAP%20analysis%20inside%20VS%20Code&descSize=18&descAlignY=58" />
+  <img alt="EM Map View banner" src="https://capsule-render.vercel.app/api?type=waving&height=220&color=0:0EA5E9,45:22C55E,100:F59E0B&text=EM%20Map%20View&fontColor=ffffff&fontSize=52&fontAlignY=38&desc=Keil%20and%20IAR%20MAP%20analysis%20in%20VS%20Code&descSize=18&descAlignY=58" />
 </p>
 
 <div align="center">
 
 # EM Map View
 
-**A focused VS Code extension for reading Keil MDK `.map` files, visualizing memory usage, and tracing symbols back from addresses.**
+**A focused VS Code extension for reading Keil MDK and IAR ILINK `.map` files, visualizing memory usage, and tracing symbols back from addresses.**
 
 [简体中文](README.zh-CN.md) | English
 
-![Version](https://img.shields.io/badge/version-0.1.0-0EA5E9?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-0.2.0-0EA5E9?style=for-the-badge)
 ![VS Code](https://img.shields.io/badge/VS%20Code-%5E1.85.0-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)
 ![Keil MDK](https://img.shields.io/badge/Keil%20MDK-armlink-22C55E?style=for-the-badge)
+![IAR ILINK](https://img.shields.io/badge/IAR-ILINK-007ACC?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-F59E0B?style=for-the-badge)
 
@@ -45,7 +46,7 @@
 
 ## Why EM Map View
 
-Embedded `.map` files are dense, valuable, and easy to ignore until Flash or RAM is already in trouble. EM Map View turns Keil MDK/armlink output into a VS Code-native analysis workspace:
+Embedded `.map` files are dense, valuable, and easy to ignore until Flash or RAM is already in trouble. EM Map View turns Keil MDK/armlink and IAR ILINK output into an analysis workspace in VS Code.
 
 - See Flash and RAM usage at a glance.
 - Find the modules and objects taking the most space.
@@ -89,9 +90,9 @@ The webview gives a compact visual overview, combining summary cards, memory lay
 
 | Field                                                     | Description                                                                                                                           |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `Format`                                                  | Detected MAP file format. Displays `Keil` when a supported Keil MDK/armlink format is recognized.                                     |
+| `Format`                                                  | Linker format. `Keil` identifies MDK/armlink output and `IAR` identifies ILINK output.                                     |
 | `Flash`                                                   | Flash usage and total capacity. The left value is the used size; the right is the total capacity used for percentage and free-space.   |
-| `RAM`                                                     | RAM usage and total capacity. Typically compares RW + ZI usage against the available RAM capacity.                                     |
+| `RAM`                                                     | RAM usage and total capacity. Keil uses RW + ZI. IAR uses RW Data.                                     |
 | `Symbols`                                                 | Number of successfully parsed symbols, available for browsing and address lookup.                                                     |
 | `Modules`                                                 | Number of successfully parsed modules or object files, affecting the module ranking and TreeView display.                              |
 | `Memory Layout`                                           | Visual breakdown of Flash and RAM usage, showing occupied sections and free space.                                                    |
@@ -101,7 +102,7 @@ The webview gives a compact visual overview, combining summary cards, memory lay
 
 ## Quick Start
 
-1. Open a Keil MDK/armlink `.map` file in VS Code.
+1. Open a Keil MDK/armlink or IAR ILINK `.map` file in VS Code.
 2. EM Map View activates automatically and stays in sync with the active `.map` editor.
 3. Check the `MAP Analysis` TreeView in the Explorer sidebar.
 4. Use the webview panel to inspect memory layout, module sizes, and address lookup results.
@@ -131,7 +132,7 @@ EM Map View keeps parsed values useful without pretending all values are equally
 
 | Label      | Meaning                                                                                       |
 | ---------- | --------------------------------------------------------------------------------------------- |
-| `Official` | Parsed directly from Keil MAP sections, such as Grand Totals or regions                       |
+| `Official` | Read from the linker output, such as Keil Grand Totals or the IAR memory summary                       |
 | `Computed` | Calculated from official values, such as Flash Used or RAM Used                               |
 | `Derived`  | Aggregated from related MAP rows, such as Memory Map object contributions                     |
 | `Inferred` | Estimated from available usage data because capacity or region details were missing           |
@@ -144,15 +145,12 @@ When `Image Component Sizes` is missing, module bars may still be shown as `Deri
 | Format           | Status                                 |
 | ---------------- | -------------------------------------- |
 | Keil MDK/armlink | Full support                           |
+| IAR ILINK for Arm | Memory totals, modules, symbols and address lookup |
 | GCC/ARM LD       | Detected and reported as unsupported   |
-| IAR              | Detected and reported as unsupported   |
 
-Planned:
+For IAR files with `ro code / ro data / rw data` columns, the extension reads the memory summary at the end of the file. Missing values fall back to `Grand Total`, then to the sum of module rows. Flash usage includes read-only code and read-only data. RAM usage comes from read-write data, which includes zero-initialized data. The separate ZI field shows `N/A`. Capacities marked `Inferred` are estimates. Check the device specifications for actual limits.
 
-- GCC/ARM LD parser support
-- IAR parser support
-
-> **Note:** The `.map` extension is also used by JavaScript source maps. If you open a JS source map file, the extension will detect it as an unrecognized format and show a warning. Only Keil MDK/armlink `.map` files are fully supported.
+You can paste grouped IAR addresses such as `0x800'11AD` directly into Address Lookup. JavaScript source maps also use the `.map` extension and will trigger an unrecognized format warning.
 
 ## Development
 
@@ -181,7 +179,6 @@ Launch the extension development host from VS Code with `F5`.
 ## Roadmap
 
 - GCC/ARM LD parser support
-- IAR parser support
 - More export and reporting options for firmware size review
 
 ## Contact

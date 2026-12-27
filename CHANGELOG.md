@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
+- Add IAR ILINK support for module totals, symbol sizes, and addresses with apostrophe separators
+- Use the IAR linker summary for Flash and RAM usage, label estimated capacities, and omit RW data from IAR Flash rankings
 - Keep analysis in sync with the active `.map` editor, in-place document changes, and configuration updates
 - Clear stale webview lookup state when switching MAP data or clearing the current analysis
 - Use VS Code text documents for file loading to improve compatibility with non-UTF-8 MAP files

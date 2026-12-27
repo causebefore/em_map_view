@@ -1,18 +1,19 @@
 <p align="center">
-  <img alt="EM Map View 横幅" src="https://capsule-render.vercel.app/api?type=waving&height=220&color=0:0EA5E9,45:22C55E,100:F59E0B&text=EM%20Map%20View&fontColor=ffffff&fontSize=52&fontAlignY=38&desc=%E5%9C%A8%20VS%20Code%20%E4%B8%AD%E5%88%86%E6%9E%90%20Keil%20MDK%20MAP%20%E6%96%87%E4%BB%B6&descSize=18&descAlignY=58" />
+  <img alt="EM Map View 横幅" src="https://capsule-render.vercel.app/api?type=waving&height=220&color=0:0EA5E9,45:22C55E,100:F59E0B&text=EM%20Map%20View&fontColor=ffffff&fontSize=52&fontAlignY=38&desc=%E5%9C%A8%20VS%20Code%20%E4%B8%AD%E5%88%86%E6%9E%90%20Keil%20%E5%92%8C%20IAR%20MAP%20%E6%96%87%E4%BB%B6&descSize=18&descAlignY=58" />
 </p>
 
 <div align="center">
 
 # EM Map View
 
-**一个面向嵌入式开发者的 VS Code 插件，用于解析 Keil MDK `.map` 文件、可视化内存占用，并支持地址反查。**
+**一个面向嵌入式开发者的 VS Code 插件，用于解析 Keil MDK 和 IAR ILINK 生成的 `.map` 文件、可视化内存占用，并支持地址反查。**
 
 [English](README.md) | 简体中文
 
-![Version](https://img.shields.io/badge/version-0.1.0-0EA5E9?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-0.2.0-0EA5E9?style=for-the-badge)
 ![VS Code](https://img.shields.io/badge/VS%20Code-%5E1.85.0-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)
 ![Keil MDK](https://img.shields.io/badge/Keil%20MDK-armlink-22C55E?style=for-the-badge)
+![IAR ILINK](https://img.shields.io/badge/IAR-ILINK-007ACC?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-F59E0B?style=for-the-badge)
 
@@ -45,12 +46,12 @@
 
 ## 为什么需要 EM Map View
 
-嵌入式 `.map` 文件信息量很大，但阅读成本也很高。EM Map View 会把 Keil MDK/armlink 输出整理成 VS Code 内的分析工作台，让你更快回答这些问题：
+嵌入式 `.map` 文件信息量很大，但阅读成本也很高。EM Map View 会把 Keil MDK/armlink 和 IAR ILINK 的输出整理成 VS Code 内的分析工作台，让你更快回答这些问题：
 
 - Flash 和 RAM 现在用了多少？
 - 哪些模块、对象或符号占用了最多空间？
 - 某个崩溃地址、日志地址或调试器地址对应哪个符号？
-- 当前数据是 Keil 官方字段、确定计算值，还是从 Memory Map 行推导出来的？
+- 哪些数值来自链接器，哪些是插件计算或估算的？
 
 ## 功能亮点
 
@@ -88,9 +89,9 @@ Webview 提供更紧凑的可视化总览，把摘要卡片、内存布局、模
 
 | 字段                                                     | 说明                                                                                         |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `Format`                                                 | 当前识别到的 MAP 文件格式。显示为 `Keil` 表示插件识别到了受支持的 Keil MDK/armlink 格式。    |
+| `Format`                                                 | 链接器格式。`Keil` 对应 MDK/armlink，`IAR` 对应 ILINK。    |
 | `Flash`                                                  | Flash 已用量与总容量。左侧是已用大小，右侧是用于百分比和剩余空间计算的总容量。               |
-| `RAM`                                                    | RAM 已用量与总容量。通常基于 RW + ZI 的使用量与可用 RAM 容量进行对比。                       |
+| `RAM`                                                    | RAM 已用量与总容量。Keil 按 RW + ZI 计算，IAR 按 RW Data 计算。                       |
 | `Symbols`                                                | 当前成功解析出的符号数量，可用于符号浏览和地址反查。                                         |
 | `Modules`                                                | 当前成功解析出的模块或目标文件数量，会影响模块排行和 TreeView 展示。                         |
 | `Memory Layout`                                          | Flash 和 RAM 的可视化占用分布，展示已用区段和剩余空间。                                      |
@@ -100,7 +101,7 @@ Webview 提供更紧凑的可视化总览，把摘要卡片、内存布局、模
 
 ## 快速开始
 
-1. 在 VS Code 中打开 Keil MDK/armlink 生成的 `.map` 文件。
+1. 在 VS Code 中打开 Keil MDK/armlink 或 IAR ILINK 生成的 `.map` 文件。
 2. 插件会自动激活，并与当前 `.map` 编辑器保持分析结果同步。
 3. 在 Explorer 侧边栏查看 `MAP Analysis` TreeView。
 4. 在 Webview 面板中查看内存布局、模块大小和地址查询结果。
@@ -130,7 +131,7 @@ Webview 提供更紧凑的可视化总览，把摘要卡片、内存布局、模
 
 | 标记       | 含义                                                                             |
 | ---------- | -------------------------------------------------------------------------------- |
-| `Official` | 直接来自 Keil MAP 文件的官方表格或字段，例如 Grand Totals、Load/Execution Region |
+| `Official` | 直接来自链接器的表格或字段，例如 Keil 的 Grand Totals 或 IAR 的内存汇总 |
 | `Computed` | 由官方数据通过确定公式计算得到，例如 Flash Used、RAM Used                        |
 | `Derived`  | 从相关但非专用表格聚合得到，例如从 Memory Map Object 行推导模块贡献              |
 | `Inferred` | 根据已有使用量估算得到，例如 MAP 文件缺少 region 时推断容量                      |
@@ -143,15 +144,12 @@ Webview 提供更紧凑的可视化总览，把摘要卡片、内存布局、模
 | 格式             | 状态                     |
 | ---------------- | ------------------------ |
 | Keil MDK/armlink | 完整支持                 |
+| IAR ILINK for Arm | 支持内存汇总、模块统计、符号和地址反查 |
 | GCC/ARM LD       | 可检测并提示暂不支持解析 |
-| IAR              | 可检测并提示暂不支持解析 |
 
-计划中：
+IAR 支持 `ro code / ro data / rw data` 三列格式。插件优先读取文件末尾的内存汇总，缺失时读取 `Grand Total`，再按模块累加。Flash 占用为只读代码与只读数据之和，RAM 占用取读写数据。IAR 将零初始化数据计入 RW，单独的 ZI 显示为 `N/A`。标为 `Inferred` 的容量仅为估算，实际容量请查阅芯片规格。
 
-- 支持 GCC/ARM LD 解析
-- 支持 IAR 解析
-
-> **注意：** `.map` 扩展名同时也被 JavaScript source map 文件使用。如果你打开了 JS source map 文件，插件会检测到它是无法识别的格式并显示警告。目前只有 Keil MDK/armlink 的 `.map` 文件被完整支持。
+地址反查可直接粘贴 `0x800'11AD` 这样的 IAR 分组地址。JavaScript source map 也使用 `.map` 扩展名，插件会提示无法识别此类文件。
 
 ## 开发
 
@@ -180,7 +178,6 @@ npm run package
 ## 路线图
 
 - 支持 GCC/ARM LD 解析
-- 支持 IAR 解析
 - 增加更多固件体积评审所需的导出与报告能力
 
 ## 联系作者

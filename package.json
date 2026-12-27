@@ -1,8 +1,8 @@
 {
   "name": "em-map-view",
   "displayName": "EM Map View",
-  "description": "Keil MDK MAP file analysis for embedded developers",
-  "version": "0.1.0",
+  "description": "Analyze Keil MDK and IAR ILINK MAP files, inspect memory usage, and look up symbols by address.",
+  "version": "0.2.0",
   "publisher": "LiuBingqian",
   "icon": "icon.png",
   "repository": {
@@ -24,6 +24,8 @@
     "keil",
     "mdk",
     "armlink",
+    "iar",
+    "ilink",
     "map",
     "embedded",
     "firmware",
